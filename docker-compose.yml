@@ -1,0 +1,85 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database - Learning concepts: SQL, Triggers, Functions, Indexes
+  db:
+    image: postgres:16-alpine
+    container_name: subtrack-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      # Automatically run init.sql on container startup
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql
+      # Persist database data between container restarts
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U subtrack"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - subtrack-network
+
+  # PHP + Apache - Learning concepts: ODBC, REST API, Sessions, File I/O
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.php
+    container_name: subtrack-app
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    volumes:
+      # Mount PHP source for live development
+      - ./php:/var/www/html
+      # Mount logs directory for file I/O demonstration
+      - ./logs:/var/www/logs
+    environment:
+      # Database connection via ODBC
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      # ODBC DSN configuration
+      ODBC_DSN: ${ODBC_DSN}
+    networks:
+      - subtrack-network
+    restart: unless-stopped
+
+  # Node.js WebSocket Server - Learning concepts: Real-time push, Event-driven architecture
+  realtime:
+    build:
+      context: .
+      dockerfile: Dockerfile.node
+    container_name: subtrack-realtime
+    depends_on:
+      - app
+    ports:
+      - "3000:3000"
+    volumes:
+      # Mount Node code for live development
+      - ./node:/app
+      - /app/node_modules
+    environment:
+      API_URL: ${API_URL}
+      WS_PORT: ${WS_PORT}
+      POLL_INTERVAL: 5000
+    networks:
+      - subtrack-network
+    restart: unless-stopped
+
+# Named volume for PostgreSQL persistence
+volumes:
+  postgres_data:
+
+# Custom bridge network for inter-container communication
+networks:
+  subtrack-network:
+    driver: bridge

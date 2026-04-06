@@ -1,0 +1,20 @@
+# Node.js 20 Alpine - Minimal WebSocket server
+# Learning project: demonstrates Node.js lightweight image and WebSocket real-time push
+
+FROM node:20-alpine
+
+# Set working directory
+WORKDIR /app
+
+# Copy package files
+COPY node/package.json node/package-lock.json* /app/
+
+# Install dependencies
+RUN npm install --production
+
+# Copy server code
+COPY node/ /app/
+
+EXPOSE 3000
+
+CMD ["node", "server.js"]
