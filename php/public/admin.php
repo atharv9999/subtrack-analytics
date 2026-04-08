@@ -15,7 +15,7 @@ if (!isset($_SESSION['subtrack_user_session'])) {
     exit;
 }
 
-$logFile = __DIR__ . '/../logs/events.log';
+$logFile = __DIR__ . '/../../logs/events.log';
 $logEntries = [];
 
 if (file_exists($logFile)) {
