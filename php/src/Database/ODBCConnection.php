@@ -74,6 +74,7 @@ class ODBCConnection
                 $this->config['database'],
                 $this->config['user'],
                 $this->config['password']
+
             );
             
             // Learning: odbc_connect() establishes connection
