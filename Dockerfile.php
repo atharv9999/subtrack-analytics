@@ -1,38 +1,47 @@
 # PHP 8.3 Apache with ODBC Driver for PostgreSQL
-# Learning project: demonstrates Docker multi-stage builds and PHP extensions
-
 FROM php:8.3-apache
 
 # 1. Download the 'Pro' extension installer script
 ADD https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
 
-# 2. Install everything in one clean command
-# This script handles the headers, symlinks, and dependencies automatically.
+# 2. Install extensions
+# Added 'zip' which is required by Composer for handling packages
 RUN chmod +x /usr/local/bin/install-php-extensions && \
-    install-php-extensions odbc pdo_odbc pdo_pgsql
+    install-php-extensions odbc pdo_odbc pdo_pgsql pcov zip
 
-# 3. Keep your system-level PostgreSQL driver (required for ODBC to talk to PgSQL)
+# 3. Install system-level dependencies
+# Added 'git' and 'unzip' as you requested for Composer functionality
 RUN apt-get update && apt-get install -y --no-install-recommends \
     odbc-postgresql \
     postgresql-client \
+    git \
+    unzip \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# 4. Enable Apache modules
-RUN a2enmod proxy && a2enmod proxy_wstunnel && a2enmod rewrite && a2enmod headers
+# 4. Install Composer the official way
+# This replaces your manual curl/mv commands with a reliable, versioned binary
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
-# Enable Apache modules needed for reverse proxy to WebSocket server
+# 5. Enable Apache modules
 RUN a2enmod proxy && a2enmod proxy_wstunnel && a2enmod rewrite && a2enmod headers
 
 # Set working directory
 WORKDIR /var/www/html
 
-# Copy PHP application
+# 6. Optimized Composer Install (Layer Caching)
+# We copy only composer files first so Docker doesn't re-run 'composer install' 
+# every time you change a line of PHP code.
+COPY php/composer.json php/composer.lock ./
+RUN composer install --no-scripts --no-autoloader --no-interaction
+
+# 7. Copy the rest of the application
 COPY php/ /var/www/html/
 
-# Setup Apache configuration
-RUN chown -R www-data:www-data /var/www/html
+# 8. Generate Autoloader
+RUN composer dump-autoload --optimize
 
-# Create log directory with proper permissions
+# Setup permissions
+RUN chown -R www-data:www-data /var/www/html
 RUN mkdir -p /var/www/logs && chown www-data:www-data /var/www/logs
 
 # Setup VirtualHost with WebSocket reverse proxy
@@ -41,7 +50,6 @@ RUN cat > /etc/apache2/sites-available/subtrack.conf << 'EOF'
     ServerName subtrack.local
     DocumentRoot /var/www/html/public
 
-    # Enable mod_rewrite for .htaccess
     <Directory /var/www/html/public>
         Options Indexes FollowSymLinks
         AllowOverride All
@@ -53,16 +61,14 @@ RUN cat > /etc/apache2/sites-available/subtrack.conf << 'EOF'
     ProxyPass /ws ws://realtime:3000/
     ProxyPassReverse /ws ws://realtime:3000/
 
-    # Logging
     ErrorLog ${APACHE_LOG_DIR}/error.log
     CustomLog ${APACHE_LOG_DIR}/access.log combined
 </VirtualHost>
 EOF
 
-# Disable default site and enable subtrack
 RUN a2dissite 000-default && a2ensite subtrack
 
-# Set PHP configuration for development (learning purposes)
+# Set PHP configuration for development
 RUN echo "display_errors = On\nerror_reporting = E_ALL\nlog_errors = On\nerror_log = /var/www/logs/php_errors.log" >> /usr/local/etc/php/conf.d/learning.ini
 
 EXPOSE 80
