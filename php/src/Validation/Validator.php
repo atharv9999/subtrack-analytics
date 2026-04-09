@@ -11,7 +11,7 @@ class Validator
 {
     public static function validateEmail(string $email): bool
     {
-        return (bool) preg_match('/^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/', $email);
+        return filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
     }
 
     public static function validatePlanId(string|int $planId): bool

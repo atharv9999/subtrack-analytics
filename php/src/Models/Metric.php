@@ -37,7 +37,7 @@ class Metric
 
     public function __toString(): string
     {
-        return sprintf('MRR: %s, Active: %d, Churn Rate: %s%%',
+        return sprintf('MRR: $%s, Active: %d, Churn Rate: %s%%',
             number_format($this->mrr, 2),
             $this->activeCount,
             number_format($this->churnRate, 2)
