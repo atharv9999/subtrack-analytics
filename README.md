@@ -133,7 +133,7 @@ subtrack/
 
 5. **Access the application**
    - Main site: http://localhost:8080
-   - Login: http://localhost:8080/login.php (admin/admin)
+   - Login: http://localhost:8080/login.php (admin/secret123)
    - Dashboard: http://localhost:8080/admin.php
 
 ## API Endpoints
@@ -245,30 +245,3 @@ docker-compose up --build --force-recreate
 # Clean up
 docker-compose down -v
 ```
-
-## Contributing
-
-This is a learning project. To contribute:
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
-
-## License
-
-MIT License - see LICENSE file for details.
-
-## Project Status
-
-This project was built as a 7-day learning exercise covering:
-- Day 1: Infrastructure setup (Docker, PostgreSQL, PHP-ODBC)
-- Day 2: Core PHP language features
-- Day 3: Database integration and REST API
-- Day 4: Frontend JavaScript and real-time updates
-- Day 5: Advanced features and testing
-- Day 6: Production deployment preparation
-- Day 7: Documentation and final polish
-
-The application is fully functional and demonstrates production-ready code patterns.
