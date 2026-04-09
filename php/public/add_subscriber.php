@@ -56,19 +56,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($errors)) {
         try {
             // Insert subscriber
-            $db->query(
-                'INSERT INTO subscribers (email, plan_id, status, created_at) VALUES (:email, :plan_id, :status, :created_at)',
-                [
-                    'email' => $email,
-                    'plan_id' => (int) $plan['id'],
-                    'status' => 'active',
-                    'created_at' => $createdAt,
-                ]
-            );
-
-            $subscriberId = $db->query('SELECT LASTVAL() as id');
-            $idResult = $db->fetchOne($subscriberId);
-            $subscriberId = $idResult['id'];
+            $subscriberId = $db->insert('subscribers', [
+                'email' => $email,
+                'plan_id' => (int) $plan['id'],
+                'status' => 'active',
+                'created_at' => $createdAt,
+            ]);
 
             // Log event to file
             $logEntry = sprintf(
@@ -91,9 +84,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ];
 
             $summaryText = SubscriberHelper::createSubscriberSummary($subscriber);
+
+            // Check if this is an AJAX request
+            $isAjax = isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest';
+
+            if ($isAjax) {
+                // Return JSON response
+                header('Content-Type: application/json');
+                echo json_encode([
+                    'success' => true,
+                    'subscriber' => $subscriber,
+                    'message' => $summaryText
+                ]);
+                exit;
+            }
         } catch (Exception $e) {
             $errors[] = 'Database error: ' . $e->getMessage();
+
+            if (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') {
+                header('Content-Type: application/json');
+                echo json_encode([
+                    'success' => false,
+                    'errors' => $errors
+                ]);
+                exit;
+            }
         }
+    } elseif (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') {
+        // AJAX error response
+        header('Content-Type: application/json');
+        echo json_encode([
+            'success' => false,
+            'errors' => $errors
+        ]);
+        exit;
     }
 }
 

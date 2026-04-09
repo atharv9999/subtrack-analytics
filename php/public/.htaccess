@@ -1,0 +1,7 @@
+RewriteEngine On
+RewriteBase /
+
+# Route API requests through the PHP API dispatcher
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^api/?(.*)$ api/index.php [QSA,L]
