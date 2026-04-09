@@ -37,7 +37,7 @@ $path = substr((string) $uri, strlen('/api'));
 $path = trim($path, '/');
 $segments = $path === '' ? [] : explode('/', $path);
 $resource = $segments[0] ?? '';
-$id = isset($segments[1]) ? (int) $segments[1] : null;
+$id = $segments[1] ?? null;
 
 try {
     switch ($resource) {
@@ -57,14 +57,22 @@ try {
         case 'metrics':
             if ($method === 'GET') {
                 $controller = new MetricsController($db);
-                sendJson($controller->index());
+                if ($id === 'history') {
+                    sendJson($controller->history());
+                } else {
+                    sendJson($controller->index());
+                }
             }
             break;
 
         case 'plans':
             if ($method === 'GET') {
                 $controller = new PlanController($db);
-                sendJson($controller->index());
+                if ($id === 'breakdown') {
+                    sendJson($controller->breakdown());
+                } else {
+                    sendJson($controller->index());
+                }
             }
             break;
 
